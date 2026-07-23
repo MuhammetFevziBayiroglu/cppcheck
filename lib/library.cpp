@@ -215,6 +215,10 @@ Library::Error Library::load(const char exename[], const char path[], bool debug
     #ifdef FILESDIR
             cfgfolders.emplace_back(FILESDIR "/cfg");
     #endif
+    #ifdef OHOS_CFG_PATH
+            cfgfolders.push_back(std::string(OHOS_CFG_PATH) + "/cfg");
+            cfgfolders.push_back(OHOS_CFG_PATH);
+    #endif
             if (exename) {
                 const std::string exepath(Path::fromNativeSeparators(Path::getPathFromFilename(Path::getCurrentExecutablePath(exename))));
                 cfgfolders.push_back(exepath + "cfg");

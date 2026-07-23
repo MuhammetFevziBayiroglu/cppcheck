@@ -193,6 +193,14 @@ win32:!oh-clang {
 
 oh-clang {
     HEADERS += ../lib/version.h
+    # Default cfg search path for OHOS. Override by passing:
+    #   qmake "OHOS_CFG_PATH=/custom/path"
+    # or: qmake QMAKE_CXXFLAGS+=-DOHOS_CFG_PATH=\\\"/custom/path\\\"
+    isEmpty(OHOS_CFG_PATH) {
+        DEFINES += OHOS_CFG_PATH=\\\"../resources/rawfile\\\"
+    } else {
+        DEFINES += OHOS_CFG_PATH=\\\"$$OHOS_CFG_PATH\\\"
+    }
 }
 
 contains(QMAKE_CC, gcc) {

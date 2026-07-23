@@ -77,6 +77,15 @@ std::string Settings::loadCppcheckCfg(Settings& settings, Suppressions& suppress
             fileName = filesdirCfg;
     }
 #endif
+#ifdef OHOS_CFG_PATH
+    {
+        const std::string ohosCfg = Path::join(OHOS_CFG_PATH, cfgFilename);
+        if (debug)
+            std::cout << "looking for '" << ohosCfg << "'" << std::endl;
+        if (Path::isFile(ohosCfg) && fileName.empty())
+            fileName = ohosCfg;
+    }
+#endif
     // cppcheck-suppress knownConditionTrueFalse
     if (fileName.empty()) {
         // TODO: make sure that exename is set

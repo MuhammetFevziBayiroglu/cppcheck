@@ -916,6 +916,23 @@ Library::Error MainWindow::loadLibrary(Library &library, const QString &filename
             return ret;
     }
 #endif
+#ifdef OHOS_CFG_PATH
+    {
+        const QString ohosCfg = OHOS_CFG_PATH;
+        if (!ohosCfg.isEmpty()) {
+            libpath = ohosCfg+"/cfg/"+filename;
+            qDebug().noquote() << "looking for library '" + libpath + "'";
+            ret = library.load(nullptr, libpath.toLatin1());
+            if (ret.errorcode != Library::ErrorCode::FILE_NOT_FOUND)
+                return ret;
+            libpath = ohosCfg+"/"+filename;
+            qDebug().noquote() << "looking for library '" + libpath + "'";
+            ret = library.load(nullptr, libpath.toLatin1());
+            if (ret.errorcode != Library::ErrorCode::FILE_NOT_FOUND)
+                return ret;
+        }
+    }
+#endif
 
     // Try to load the library from the cfg subfolder..
     const QString datadir = getDataDir();

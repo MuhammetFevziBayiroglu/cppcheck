@@ -131,6 +131,9 @@ ProjectFileDialog::ProjectFileDialog(ProjectFile *projectFile, bool premium, QWi
     if (FILESDIR[0])
         searchPaths << FILESDIR << FILESDIR "/cfg";
 #endif
+#ifdef OHOS_CFG_PATH
+    searchPaths << OHOS_CFG_PATH << OHOS_CFG_PATH "/cfg";
+#endif
     if (!datadir.isEmpty())
         searchPaths << datadir << datadir + "/cfg";
     QStringList libs;

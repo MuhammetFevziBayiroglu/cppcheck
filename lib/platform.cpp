@@ -211,6 +211,15 @@ bool Platform::loadFromFile(const char exename[], const std::string &filename, b
     filenames.push_back(filesdir + ("platforms/" + filename));
     filenames.push_back(filesdir + ("platforms/" + filename + ".xml"));
 #endif
+#ifdef OHOS_CFG_PATH
+    {
+        std::string ohosdir = OHOS_CFG_PATH;
+        if (!ohosdir.empty() && ohosdir[ohosdir.size()-1] != '/')
+            ohosdir += '/';
+        filenames.push_back(ohosdir + ("platforms/" + filename));
+        filenames.push_back(ohosdir + ("platforms/" + filename + ".xml"));
+    }
+#endif
 
     // open file..
     tinyxml2::XMLDocument doc;

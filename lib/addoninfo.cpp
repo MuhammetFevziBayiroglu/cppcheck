@@ -54,6 +54,16 @@ static std::string getFullPath(const std::string &fileName, const std::string &e
     if (Path::isFile(FILESDIR + ("/addons/" + fileName)))
         return FILESDIR + ("/addons/" + fileName);
 #endif
+#ifdef OHOS_CFG_PATH
+    if (debug)
+        std::cout << "looking for addon '" << (std::string(OHOS_CFG_PATH) + "/" + fileName) << "'" << std::endl;
+    if (Path::isFile(std::string(OHOS_CFG_PATH) + "/" + fileName))
+        return std::string(OHOS_CFG_PATH) + "/" + fileName;
+    if (debug)
+        std::cout << "looking for addon '" << (std::string(OHOS_CFG_PATH) + "/addons/" + fileName) << "'" << std::endl;
+    if (Path::isFile(std::string(OHOS_CFG_PATH) + "/addons/" + fileName))
+        return std::string(OHOS_CFG_PATH) + "/addons/" + fileName;
+#endif
     return "";
 }
 
