@@ -139,7 +139,9 @@ HEADERS += aboutdialog.h \
            cppchecklibrarydata.h \
            libraryaddfunctiondialog.h \
            libraryeditargdialog.h \
-           newsuppressiondialog.h
+            newsuppressiondialog.h \
+            ../lib/embeddedfiles.h \
+            ../lib/embedded_data.h
 
 SOURCES += aboutdialog.cpp \
            application.cpp \
@@ -180,7 +182,9 @@ SOURCES += aboutdialog.cpp \
            cppchecklibrarydata.cpp \
            libraryaddfunctiondialog.cpp \
            libraryeditargdialog.cpp \
-           newsuppressiondialog.cpp
+            newsuppressiondialog.cpp \
+            ../lib/embeddedfiles.cpp \
+            ../lib/embedded_data.cpp
 
 win32:!oh-clang {
     RC_FILE = cppcheck-gui.rc

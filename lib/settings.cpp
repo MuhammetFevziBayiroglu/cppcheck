@@ -18,6 +18,7 @@
 
 #include "config.h"
 #include "settings.h"
+#include "embeddedfiles.h"
 #include "path.h"
 #include "summaries.h"
 #include "vfvalue.h"
@@ -86,16 +87,33 @@ std::string Settings::loadCppcheckCfg(Settings& settings, Suppressions& suppress
         if (!Path::isFile(fileName))
         {
             if (debug)
+                std::cout << "no configuration found on disk, trying embedded" << std::endl;
+            fileName.clear();
+        }
+    }
+
+    picojson::value json;
+    if (!fileName.empty()) {
+        std::ifstream fin(fileName);
+        if (!fin.is_open())
+            return "could not open file";
+        fin >> json;
+    } else {
+        unsigned int embeddedSize = 0;
+        const unsigned char* embeddedData = EmbeddedFiles::getData(cfgFilename.c_str(), &embeddedSize);
+        if (embeddedData) {
+            if (debug)
+                std::cout << "parsing cppcheck.cfg from embedded data" << std::endl;
+            const std::string jsonStr(reinterpret_cast<const char*>(embeddedData), embeddedSize);
+            const std::string err = picojson::parse(json, jsonStr);
+            if (!err.empty())
+                return err;
+        } else {
+            if (debug)
                 std::cout << "no configuration found" << std::endl;
             return "";
         }
     }
-
-    std::ifstream fin(fileName);
-    if (!fin.is_open())
-        return "could not open file";
-    picojson::value json;
-    fin >> json;
     {
         const std::string& lastErr = picojson::get_last_error();
         if (!lastErr.empty())

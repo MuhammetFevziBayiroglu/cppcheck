@@ -19,6 +19,7 @@
 #include "library.h"
 
 #include "astutils.h"
+#include "embeddedfiles.h"
 #include "errortypes.h"
 #include "mathlib.h"
 #include "path.h"
@@ -231,6 +232,19 @@ Library::Error Library::load(const char exename[], const char path[], bool debug
                 error = xml_LoadFile(doc, filename.c_str());
                 if (error != tinyxml2::XML_ERROR_FILE_NOT_FOUND)
                     absolute_path = Path::getAbsoluteFilePath(filename);
+            }
+
+            if (error == tinyxml2::XML_ERROR_FILE_NOT_FOUND) {
+                const std::string virtualPath = "cfg/" + fullfilename;
+                unsigned int embeddedSize = 0;
+                const unsigned char* embeddedData = EmbeddedFiles::getData(virtualPath.c_str(), &embeddedSize);
+                if (embeddedData) {
+                    if (debug)
+                        std::cout << "parsing library from embedded '" << virtualPath << "'" << std::endl;
+                    error = doc.Parse(reinterpret_cast<const char*>(embeddedData), embeddedSize);
+                    if (error == tinyxml2::XML_SUCCESS)
+                        absolute_path = "(embedded) " + virtualPath;
+                }
             }
         }
     } else

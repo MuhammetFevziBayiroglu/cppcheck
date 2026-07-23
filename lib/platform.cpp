@@ -18,6 +18,7 @@
 
 #include "platform.h"
 
+#include "embeddedfiles.h"
 #include "path.h"
 
 #include <cstring>
@@ -226,6 +227,21 @@ bool Platform::loadFromFile(const char exename[], const std::string &filename, b
         }
         if (debug)
             std::cout << doc.ErrorStr() << std::endl;
+    }
+    if (!success) {
+        std::string virtualPath = "platforms/" + filename + ".xml";
+        unsigned int embeddedSize = 0;
+        const unsigned char* embeddedData = EmbeddedFiles::getData(virtualPath.c_str(), &embeddedSize);
+        if (!embeddedData) {
+            virtualPath = "platforms/" + filename;
+            embeddedData = EmbeddedFiles::getData(virtualPath.c_str(), &embeddedSize);
+        }
+        if (embeddedData) {
+            if (debug)
+                std::cout << "parsing platform from embedded '" << virtualPath << "'" << std::endl;
+            if (doc.Parse(reinterpret_cast<const char*>(embeddedData), embeddedSize) == tinyxml2::XML_SUCCESS)
+                success = true;
+        }
     }
     if (!success)
         return false;
