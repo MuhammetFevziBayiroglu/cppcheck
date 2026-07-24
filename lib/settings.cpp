@@ -18,6 +18,7 @@
 
 #include "config.h"
 #include "settings.h"
+#include "embeddedfiles.h"
 #include "path.h"
 #include "summaries.h"
 #include "vfvalue.h"
@@ -87,6 +88,30 @@ std::string Settings::loadCppcheckCfg(Settings& settings, Suppressions& suppress
         {
             if (debug)
                 std::cout << "no configuration found" << std::endl;
+            // try embedded data fallback
+            const unsigned char* embData = nullptr;
+            unsigned int embSize = 0;
+            if (EmbeddedFiles::getData("cfg/cppcheck.cfg", &embData, &embSize)) {
+                picojson::value json;
+                const std::string jsonStr((const char*)embData, embSize);
+                const std::string err = picojson::parse(json, jsonStr);
+                if (!err.empty())
+                    return "not a valid JSON - " + err;
+                const picojson::object& obj = json.get<picojson::object>();
+                const picojson::object::const_iterator it = obj.find("productName");
+                if (it != obj.cend() && it->second.is<std::string>())
+                    settings.cppcheckCfgProductName = it->second.get<std::string>();
+                const picojson::object::const_iterator it2 = obj.find("about");
+                if (it2 != obj.cend() && it2->second.is<std::string>())
+                    settings.cppcheckCfgAbout = it2->second.get<std::string>();
+                const picojson::object::const_iterator it3 = obj.find("addons");
+                if (it3 != obj.cend() && it3->second.is<picojson::array>()) {
+                    for (const picojson::value& v : it3->second.get<picojson::array>())
+                        if (v.is<std::string>())
+                            settings.addons.emplace(v.get<std::string>());
+                }
+                return "";
+            }
             return "";
         }
     }

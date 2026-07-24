@@ -18,6 +18,7 @@
 
 #include "platform.h"
 
+#include "embeddedfiles.h"
 #include "path.h"
 
 #include <cstring>
@@ -226,6 +227,18 @@ bool Platform::loadFromFile(const char exename[], const std::string &filename, b
         }
         if (debug)
             std::cout << doc.ErrorStr() << std::endl;
+    }
+    if (!success) {
+        // try embedded data fallback
+        std::string embName = "platforms/" + Path::stripDirectoryPart(filename);
+        if (Path::getFilenameExtension(embName).empty())
+            embName += ".xml";
+        const unsigned char* embData = nullptr;
+        unsigned int embSize = 0;
+        if (EmbeddedFiles::getData(embName, &embData, &embSize)) {
+            if (doc.Parse((const char*)embData, embSize) == tinyxml2::XML_SUCCESS)
+                success = true;
+        }
     }
     if (!success)
         return false;
