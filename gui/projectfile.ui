@@ -2,14 +2,17 @@
 <ui version="4.0">
  <class>ProjectFile</class>
  <widget class="QDialog" name="ProjectFile">
-  <property name="geometry">
-   <rect>
-    <x>0</x>
-    <y>0</y>
-    <width>597</width>
-    <height>545</height>
-   </rect>
-  </property>
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>470</width>
+     <height>330</height>
+    </rect>
+   </property>
+   <property name="sizeGripEnabled">
+    <bool>true</bool>
+   </property>
   <property name="font">
    <font>
     <pointsize>8</pointsize>

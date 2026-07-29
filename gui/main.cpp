@@ -58,6 +58,195 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName("Cppcheck");
     QCoreApplication::setApplicationName("Cppcheck-GUI");
 
+    app.setStyleSheet(R"(
+        QWidget {
+            background-color: #f0f0f0;
+            color: #1a1a1a;
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+        }
+        QDialog, QMainWindow {
+            background-color: #f0f0f0;
+        }
+        QGroupBox {
+            border: 1px solid #b0b0b0;
+            border-radius: 4px;
+            margin-top: 6px;
+            padding-top: 10px;
+            font-weight: bold;
+            background-color: #f0f0f0;
+        }
+        QGroupBox::title {
+            subcontrol-origin: margin;
+            subcontrol-position: top left;
+            padding: 0 4px;
+            background-color: #f0f0f0;
+            color: #1a1a1a;
+        }
+        QPushButton {
+            background-color: #e0e0e0;
+            border: 1px solid #a0a0a0;
+            border-radius: 3px;
+            padding: 4px 12px;
+            min-height: 20px;
+            color: #1a1a1a;
+        }
+        QPushButton:hover {
+            background-color: #d0d0d0;
+            border-color: #808080;
+        }
+        QPushButton:pressed {
+            background-color: #c0c0c0;
+            border-color: #606060;
+        }
+        QPushButton:disabled {
+            background-color: #e8e8e8;
+            color: #a0a0a0;
+            border-color: #c0c0c0;
+        }
+        QDialogButtonBox QPushButton {
+            min-width: 70px;
+        }
+        QComboBox {
+            background-color: #ffffff;
+            border: 1px solid #a0a0a0;
+            border-radius: 3px;
+            padding: 3px 6px;
+            min-height: 20px;
+            color: #1a1a1a;
+        }
+        QComboBox:hover {
+            border-color: #808080;
+        }
+        QComboBox::drop-down {
+            subcontrol-origin: padding;
+            subcontrol-position: top right;
+            width: 20px;
+            border-left: 1px solid #a0a0a0;
+            background-color: #e0e0e0;
+        }
+        QComboBox::down-arrow {
+            width: 10px;
+            height: 10px;
+        }
+        QComboBox QAbstractItemView {
+            background-color: #ffffff;
+            border: 1px solid #a0a0a0;
+            selection-background-color: #0078d4;
+            selection-color: #ffffff;
+            color: #1a1a1a;
+        }
+        QLineEdit, QSpinBox {
+            background-color: #ffffff;
+            border: 1px solid #a0a0a0;
+            border-radius: 3px;
+            padding: 3px 6px;
+            min-height: 20px;
+            color: #1a1a1a;
+        }
+        QLineEdit:focus, QSpinBox:focus {
+            border-color: #0078d4;
+        }
+        QSpinBox::up-button, QSpinBox::down-button {
+            subcontrol-origin: border;
+            border: 1px solid #a0a0a0;
+            background-color: #e0e0e0;
+            width: 16px;
+        }
+        QSpinBox::up-button {
+            subcontrol-position: top right;
+            border-bottom: none;
+        }
+        QSpinBox::down-button {
+            subcontrol-position: bottom right;
+        }
+        QCheckBox, QRadioButton {
+            spacing: 6px;
+            color: #1a1a1a;
+            background-color: transparent;
+        }
+        QCheckBox::indicator {
+            width: 14px;
+            height: 14px;
+            border: 1px solid #a0a0a0;
+            border-radius: 2px;
+            background-color: #ffffff;
+        }
+        QCheckBox::indicator:checked {
+            background-color: #0078d4;
+            border-color: #0078d4;
+        }
+        QCheckBox::indicator:hover {
+            border-color: #808080;
+        }
+        QRadioButton::indicator {
+            width: 14px;
+            height: 14px;
+            border: 1px solid #a0a0a0;
+            border-radius: 8px;
+            background-color: #ffffff;
+        }
+        QRadioButton::indicator:checked {
+            background-color: #0078d4;
+            border-color: #0078d4;
+        }
+        QRadioButton::indicator:hover {
+            border-color: #808080;
+        }
+        QTabWidget::pane {
+            border: 1px solid #b0b0b0;
+            border-top: none;
+            background-color: #f5f5f5;
+        }
+        QTabBar::tab {
+            background-color: #e0e0e0;
+            border: 1px solid #b0b0b0;
+            border-bottom: none;
+            padding: 5px 12px;
+            margin-right: 2px;
+            border-top-left-radius: 4px;
+            border-top-right-radius: 4px;
+            color: #1a1a1a;
+        }
+        QTabBar::tab:selected {
+            background-color: #f5f5f5;
+            border-bottom-color: #f5f5f5;
+        }
+        QTabBar::tab:hover:!selected {
+            background-color: #d0d0d0;
+        }
+        QListWidget, QTreeWidget {
+            background-color: #ffffff;
+            border: 1px solid #b0b0b0;
+            border-radius: 3px;
+            color: #1a1a1a;
+            outline: none;
+        }
+        QListWidget::item, QTreeWidget::item {
+            padding: 3px 6px;
+        }
+        QListWidget::item:selected, QTreeWidget::item:selected {
+            background-color: #0078d4;
+            color: #ffffff;
+        }
+        QListWidget::item:hover:!selected, QTreeWidget::item:hover:!selected {
+            background-color: #e0e0e0;
+        }
+        QToolTip {
+            background-color: #ffffcc;
+            border: 1px solid #a0a0a0;
+            color: #1a1a1a;
+            padding: 4px;
+        }
+        QLabel {
+            background-color: transparent;
+            color: #1a1a1a;
+        }
+        QSpinBox::disabled, QLineEdit:disabled, QComboBox:disabled {
+            background-color: #e8e8e8;
+            color: #a0a0a0;
+        }
+    )");
+
     auto* settings = new QSettings("Cppcheck", "Cppcheck-GUI", &app);
 
     // Set data dir..
