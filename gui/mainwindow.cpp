@@ -31,7 +31,6 @@
 #include "filesettings.h"
 #include "compliancereportdialog.h"
 #include "fileviewdialog.h"
-#include "helpdialog.h"
 #include "importproject.h"
 #include "librarydialog.h"
 #include "platform.h"
@@ -1759,8 +1758,7 @@ void MainWindow::openHelpContents()
 
 void MainWindow::openOnlineHelp()
 {
-    auto *helpDialog = new HelpDialog;
-    helpDialog->showMaximized();
+    // Online help requires QtHelp module which is not available on OHOS
 }
 
 void MainWindow::openProjectFile()

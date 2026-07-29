@@ -1,7 +1,4 @@
 lessThan(QT_MAJOR_VERSION, 5): error(requires >= Qt 5 (You used: $$QT_VERSION))
-greaterThan(QT_MAJOR_VERSION, 5): error(Qt 6 is not supported via qmake - please use CMake instead)
-
-message("Building the GUI via qmake is deprecated and will be removed in Cppcheck 2.16. Please use CMake instead.")
 
 TEMPLATE = app
 TARGET = cppcheck-gui
@@ -12,19 +9,7 @@ INCLUDEPATH += . \
     ../lib
 QT += widgets
 QT += printsupport
-QT += help
 QT += network
-
-# Build online help
-onlinehelp.target = online-help.qhc
-equals(QT_MAJOR_VERSION, 5):lessThan(QT_MINOR_VERSION, 12) {
-    # qcollectiongenerator is used in case of QT version < 5.12
-    onlinehelp.commands = qcollectiongenerator $$PWD/help/online-help.qhcp -o $$PWD/help/online-help.qhc
-} else {
-    onlinehelp.commands = qhelpgenerator $$PWD/help/online-help.qhcp -o $$PWD/help/online-help.qhc
-}
-QMAKE_EXTRA_TARGETS += onlinehelp
-PRE_TARGETDEPS += online-help.qhc
 
 contains(LINKCORE, [yY][eE][sS]) {
     LIBS += -l../bin/cppcheck-core
@@ -46,7 +31,7 @@ isEmpty(QMAKE_CXX) {
     }
 }
 
-win32 {
+win32:!oh-clang {
    CONFIG += windows
    contains(LINKCORE, [yY][eE][sS]) {
       DESTDIR = ../bin
@@ -68,7 +53,6 @@ FORMS = about.ui \
         applicationdialog.ui \
         compliancereportdialog.ui \
         fileview.ui \
-        helpdialog.ui \
         mainwindow.ui \
         projectfile.ui \
         resultsview.ui \
@@ -132,9 +116,8 @@ HEADERS += aboutdialog.h \
            csvreport.h \
            erroritem.h \
            filelist.h \
-           fileviewdialog.h \
-           helpdialog.h \
-           mainwindow.h \
+            fileviewdialog.h \
+            mainwindow.h \
            platforms.h \
            printablereport.h \
            projectfile.h \
@@ -173,9 +156,8 @@ SOURCES += aboutdialog.cpp \
            csvreport.cpp \
            erroritem.cpp \
            filelist.cpp \
-           fileviewdialog.cpp \
-           helpdialog.cpp \
-           main.cpp \
+            fileviewdialog.cpp \
+            main.cpp \
            mainwindow.cpp\
            platforms.cpp \
            printablereport.cpp \
@@ -200,13 +182,17 @@ SOURCES += aboutdialog.cpp \
            libraryeditargdialog.cpp \
            newsuppressiondialog.cpp
 
-win32 {
+win32:!oh-clang {
     RC_FILE = cppcheck-gui.rc
     HEADERS += ../lib/version.h
     contains(LINKCORE, [yY][eE][sS]) {
     } else {
         LIBS += -lshlwapi
     }
+}
+
+oh-clang {
+    HEADERS += ../lib/version.h
 }
 
 contains(QMAKE_CC, gcc) {
