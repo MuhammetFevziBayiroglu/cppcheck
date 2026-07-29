@@ -436,14 +436,14 @@
             <item>
              <widget class="QRadioButton" name="mCheckLevelNormal">
               <property name="text">
-               <string>Normal -- meant for normal analysis in CI. Analysis should finish in reasonable time.</string>
+               <string>Normal -- meant for normal analysis in CI.</string>
               </property>
              </widget>
             </item>
             <item>
              <widget class="QRadioButton" name="mCheckLevelExhaustive">
               <property name="text">
-               <string>Exhaustive -- meant for nightly builds etc. Analysis time can be longer (10x slower than compilation is OK).</string>
+               <string>Exhaustive -- meant for nightly builds etc.</string>
               </property>
              </widget>
             </item>
