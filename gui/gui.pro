@@ -101,7 +101,9 @@ win32-msvc* {
     }
 }
 
-HEADERS += aboutdialog.h \
+HEADERS += ../lib/embeddedfiles.h \
+           ../lib/embedded_data.h \
+           aboutdialog.h \
            application.h \
            applicationdialog.h \
            applicationlist.h \
@@ -141,7 +143,9 @@ HEADERS += aboutdialog.h \
            libraryeditargdialog.h \
            newsuppressiondialog.h
 
-SOURCES += aboutdialog.cpp \
+SOURCES += ../lib/embeddedfiles.cpp \
+           ../lib/embedded_data.cpp \
+           aboutdialog.cpp \
            application.cpp \
            applicationdialog.cpp \
            applicationlist.cpp \

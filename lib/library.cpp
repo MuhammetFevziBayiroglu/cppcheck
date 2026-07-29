@@ -42,6 +42,8 @@
 
 #include "xml.h"
 
+#include "embeddedfiles.h"
+
 struct Library::LibraryData
 {
     struct Platform {
@@ -250,8 +252,25 @@ Library::Error Library::load(const char exename[], const char path[], bool debug
     if (debug)
         std::cout << "library not found: '" + std::string(path) + "'" << std::endl;
 
-    if (error == tinyxml2::XML_ERROR_FILE_NOT_FOUND)
+    if (error == tinyxml2::XML_ERROR_FILE_NOT_FOUND) {
+        // try embedded data fallback
+        std::string embName = "cfg/" + Path::stripDirectoryPart(path);
+        if (Path::getFilenameExtension(embName).empty())
+            embName += ".cfg";
+        if (debug)
+            std::cout << "looking in embedded data for '" + embName + "'" << std::endl;
+        const unsigned char* embData = nullptr;
+        unsigned int embSize = 0;
+        if (EmbeddedFiles::getData(embName, &embData, &embSize)) {
+            tinyxml2::XMLDocument doc2;
+            if (doc2.Parse((const char*)embData, embSize) == tinyxml2::XML_SUCCESS) {
+                Error err = load(doc2);
+                if (err.errorcode == ErrorCode::OK)
+                    return Error(ErrorCode::OK);
+            }
+        }
         return Error(ErrorCode::FILE_NOT_FOUND);
+    }
 
     doc.PrintError(); // TODO: do not print stray messages
     return Error(ErrorCode::BAD_XML);
