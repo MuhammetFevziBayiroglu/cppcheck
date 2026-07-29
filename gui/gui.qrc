@@ -29,5 +29,19 @@
         <file>images/applications-system.png</file>
         <file>images/llvm-dragon.png</file>
         <file>images/verify.svg</file>
+        <file>cppcheck_de.qm</file>
+        <file>cppcheck_es.qm</file>
+        <file>cppcheck_fi.qm</file>
+        <file>cppcheck_fr.qm</file>
+        <file>cppcheck_it.qm</file>
+        <file>cppcheck_ja.qm</file>
+        <file>cppcheck_ka.qm</file>
+        <file>cppcheck_ko.qm</file>
+        <file>cppcheck_nl.qm</file>
+        <file>cppcheck_ru.qm</file>
+        <file>cppcheck_sr.qm</file>
+        <file>cppcheck_sv.qm</file>
+        <file>cppcheck_zh_CN.qm</file>
+        <file>cppcheck_zh_TW.qm</file>
     </qresource>
 </RCC>

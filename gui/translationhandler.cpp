@@ -23,6 +23,7 @@
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QLocale>
@@ -65,9 +66,6 @@ TranslationHandler::TranslationHandler(QObject *parent) :
 
 bool TranslationHandler::setLanguage(const QString &code)
 {
-    bool failure = false;
-    QString error;
-
     //If English is the language. Code can be e.g. en_US
     if (code.indexOf("en") == 0) {
         //Just remove all extra translators
@@ -83,63 +81,40 @@ bool TranslationHandler::setLanguage(const QString &code)
 
     //Make sure the translator is otherwise valid
     const int index = getLanguageIndexByCode(code);
-    if (index == -1) {
-        error = QObject::tr("Unknown language specified!");
-        failure = true;
-    } else {
-        // Make sure there is a translator
-        if (!mTranslator)
-            mTranslator = new QTranslator(this);
+    if (index == -1)
+        return false;
 
-        //Load the new language
+    // Make sure there is a translator
+    if (!mTranslator)
+        mTranslator = new QTranslator(this);
+
+    //Load the new language from Qt resources first, then try filesystem
+    const QString baseName = mTranslations[index].mFilename;
+    if (mTranslator->load(":/translations/" + baseName + ".qm"))
+        ;
+    else if (mTranslator->load(":/lang/" + baseName + ".qm"))
+        ;
+    else if (mTranslator->load(":/" + baseName + ".qm"))
+        ;
+    else {
         const QString appPath = QFileInfo(QCoreApplication::applicationFilePath()).canonicalPath();
-
         QString datadir = getDataDir();
-
         QString translationFile;
-        if (QFile::exists(datadir + "/lang/" + mTranslations[index].mFilename + ".qm"))
-            translationFile = datadir + "/lang/" + mTranslations[index].mFilename + ".qm";
-
-        else if (QFile::exists(datadir + "/" + mTranslations[index].mFilename + ".qm"))
-            translationFile = datadir + "/" + mTranslations[index].mFilename + ".qm";
-
+        if (QFile::exists(datadir + "/lang/" + baseName + ".qm"))
+            translationFile = datadir + "/lang/" + baseName + ".qm";
+        else if (QFile::exists(datadir + "/" + baseName + ".qm"))
+            translationFile = datadir + "/" + baseName + ".qm";
         else
-            translationFile = appPath + "/" + mTranslations[index].mFilename + ".qm";
+            translationFile = appPath + "/" + baseName + ".qm";
 
         if (!mTranslator->load(translationFile)) {
-            failure = true;
-            //If it failed, lets check if the default file exists
-            if (!QFile::exists(translationFile)) {
-                error = QObject::tr("Language file %1 not found!");
-                error = error.arg(translationFile);
-            }
-            else {
-                //If file exists, there's something wrong with it
-                error = QObject::tr("Failed to load translation for language %1 from file %2");
-                error = error.arg(mTranslations[index].mName);
-                error = error.arg(translationFile);
-            }
+            qWarning("Failed to load translation: %s", qPrintable(translationFile));
+            return false;
         }
     }
 
-    if (failure) {
-        const QString msg(tr("Failed to change the user interface language:"
-                             "\n\n%1\n\n"
-                             "The user interface language has been reset to English. Open "
-                             "the Preferences-dialog to select any of the available "
-                             "languages.").arg(error));
-        QMessageBox msgBox(QMessageBox::Warning,
-                           tr("Cppcheck"),
-                           msg,
-                           QMessageBox::Ok);
-        msgBox.exec();
-        return false;
-    }
-
     qApp->installTranslator(mTranslator);
-
     mCurrentLanguage = code;
-
     return true;
 }
 
