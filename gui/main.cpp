@@ -206,19 +206,15 @@ int main(int argc, char *argv[])
             border-top-left-radius: 4px;
             border-top-right-radius: 4px;
             color: #1a1a1a;
-            outline: none;
         }
         QTabBar::tab:selected {
             background-color: #f5f5f5;
             border-bottom-color: #f5f5f5;
-            outline: none;
         }
         QTabBar::tab:hover:!selected {
             background-color: #d0d0d0;
         }
-        QTabBar::tab:focus {
-            outline: none;
-        }
+        QTabBar { qproperty-focusPolicy: NoFocus; }
         QListWidget, QTreeWidget {
             background-color: #ffffff;
             border: 1px solid #b0b0b0;
