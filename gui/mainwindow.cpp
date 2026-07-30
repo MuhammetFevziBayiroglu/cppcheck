@@ -932,6 +932,24 @@ Library::Error MainWindow::loadLibrary(Library &library, const QString &filename
             return ret;
     }
 
+    // OHOS sandbox fallback paths
+    const QStringList ohosPaths = {
+        appPath+"/../cfg",
+        appPath+"/../../cfg",
+        appPath+"/../../resources/cfg",
+        "/data/storage/el2/base/haps/entry/cfg",
+        "/data/storage/el2/base/files/cfg",
+        "/data/storage/el2/base/cfg",
+        "/data/storage/el1/bundle/cfg"
+    };
+    for (const QString &dir : ohosPaths) {
+        libpath = dir+"/"+filename;
+        qDebug().noquote() << "looking for library '" + libpath + "'";
+        ret = library.load(nullptr, libpath.toLatin1());
+        if (ret.errorcode != Library::ErrorCode::FILE_NOT_FOUND)
+            return ret;
+    }
+
     qDebug().noquote() << "library not found: '" + filename + "'";
 
     return ret;
