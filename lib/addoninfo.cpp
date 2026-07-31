@@ -54,6 +54,24 @@ static std::string getFullPath(const std::string &fileName, const std::string &e
     if (Path::isFile(FILESDIR + ("/addons/" + fileName)))
         return FILESDIR + ("/addons/" + fileName);
 #endif
+
+    // OHOS sandbox paths
+    const std::string ohosDirs[] = {
+        exepath + "../addons/",
+        exepath + "../../addons/",
+        exepath + "../../resources/addons/",
+        "/data/storage/el2/base/haps/entry/addons/",
+        "/data/storage/el2/base/files/addons/",
+        "/data/storage/el2/base/addons/",
+        "/data/storage/el1/bundle/addons/"
+    };
+    for (const std::string &d : ohosDirs) {
+        if (debug)
+            std::cout << "looking for addon '" << (d + fileName) << "'" << std::endl;
+        if (Path::isFile(d + fileName))
+            return d + fileName;
+    }
+
     return "";
 }
 

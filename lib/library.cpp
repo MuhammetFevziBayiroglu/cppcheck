@@ -221,7 +221,14 @@ Library::Error Library::load(const char exename[], const char path[], bool debug
                 const std::string exepath(Path::fromNativeSeparators(Path::getPathFromFilename(Path::getCurrentExecutablePath(exename))));
                 cfgfolders.push_back(exepath + "cfg");
                 cfgfolders.push_back(exepath);
+                cfgfolders.push_back(exepath + "../cfg");
+                cfgfolders.push_back(exepath + "../../cfg");
+                cfgfolders.push_back(exepath + "../../resources/cfg");
             }
+            cfgfolders.push_back("/data/storage/el2/base/haps/entry/cfg");
+            cfgfolders.push_back("/data/storage/el2/base/files/cfg");
+            cfgfolders.push_back("/data/storage/el2/base/cfg");
+            cfgfolders.push_back("/data/storage/el1/bundle/cfg");
 
             while (error == tinyxml2::XML_ERROR_FILE_NOT_FOUND && !cfgfolders.empty()) {
                 const std::string cfgfolder(cfgfolders.back());

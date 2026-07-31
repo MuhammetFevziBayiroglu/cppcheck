@@ -133,6 +133,11 @@ ProjectFileDialog::ProjectFileDialog(ProjectFile *projectFile, bool premium, QWi
 #endif
     if (!datadir.isEmpty())
         searchPaths << datadir << datadir + "/cfg";
+    searchPaths << appPath + "/../cfg" << appPath + "/../../cfg" << appPath + "/../../resources/cfg"
+                << "/data/storage/el2/base/haps/entry/cfg"
+                << "/data/storage/el2/base/files/cfg"
+                << "/data/storage/el2/base/cfg"
+                << "/data/storage/el1/bundle/cfg";
     QStringList libs;
     // Search the std.cfg first since other libraries could depend on it
     QString stdLibraryFilename;

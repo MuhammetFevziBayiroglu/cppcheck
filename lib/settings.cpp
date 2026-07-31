@@ -86,6 +86,25 @@ std::string Settings::loadCppcheckCfg(Settings& settings, Suppressions& suppress
             std::cout << "looking for '" << fileName << "'" << std::endl;
         if (!Path::isFile(fileName))
         {
+            const std::string exepath = Path::getPathFromFilename(settings.exename);
+            const std::string ohosPaths[] = {
+                exepath + "../" + cfgFilename,
+                exepath + "../../" + cfgFilename,
+                exepath + "../../resources/" + cfgFilename,
+                "/data/storage/el2/base/haps/entry/" + cfgFilename,
+                "/data/storage/el2/base/files/" + cfgFilename,
+                "/data/storage/el2/base/" + cfgFilename,
+                "/data/storage/el1/bundle/" + cfgFilename
+            };
+            for (const std::string& p : ohosPaths) {
+                if (Path::isFile(p)) {
+                    fileName = p;
+                    break;
+                }
+            }
+        }
+        if (!Path::isFile(fileName))
+        {
             if (debug)
                 std::cout << "no configuration found" << std::endl;
             // try embedded data fallback

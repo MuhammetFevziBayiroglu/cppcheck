@@ -213,6 +213,18 @@ bool Platform::loadFromFile(const char exename[], const std::string &filename, b
     filenames.push_back(filesdir + ("platforms/" + filename + ".xml"));
 #endif
 
+    // OHOS sandbox paths
+    if (exename && (std::string::npos != Path::fromNativeSeparators(exename).find('/'))) {
+        const std::string ep = Path::getPathFromFilename(Path::fromNativeSeparators(exename));
+        filenames.push_back(ep + "../platforms/" + filename);
+        filenames.push_back(ep + "../../platforms/" + filename);
+        filenames.push_back(ep + "../../resources/platforms/" + filename);
+    }
+    filenames.push_back("/data/storage/el2/base/haps/entry/platforms/" + filename);
+    filenames.push_back("/data/storage/el2/base/files/platforms/" + filename);
+    filenames.push_back("/data/storage/el2/base/platforms/" + filename);
+    filenames.push_back("/data/storage/el1/bundle/platforms/" + filename);
+
     // open file..
     tinyxml2::XMLDocument doc;
     bool success = false;

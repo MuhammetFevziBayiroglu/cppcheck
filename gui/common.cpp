@@ -84,5 +84,18 @@ QString getDataDir()
         return appPath;
     if (appPath.indexOf("/cppcheck/", 0, Qt::CaseInsensitive) > 0)
         return appPath.left(appPath.indexOf("/cppcheck/", 0, Qt::CaseInsensitive) + 9);
+    const QStringList ohosFallbacks = {
+        appPath + "/../cfg",
+        appPath + "/../../cfg",
+        appPath + "/../../resources",
+        "/data/storage/el2/base/haps/entry",
+        "/data/storage/el2/base/files",
+        "/data/storage/el2/base",
+        "/data/storage/el1/bundle"
+    };
+    for (const QString &dir : ohosFallbacks) {
+        if (QFileInfo::exists(dir + "/std.cfg"))
+            return dir;
+    }
     return appPath;
 }
