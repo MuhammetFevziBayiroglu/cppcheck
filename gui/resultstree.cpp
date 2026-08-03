@@ -29,6 +29,9 @@
 #include "projectfile.h"
 #include "report.h"
 #include "showtypes.h"
+#ifdef OHOS_BUILD
+#include <QtOhExtras/QtOhExtras>
+#endif
 #include "suppressions.h"
 #include "threadhandler.h"
 #include "xmlreportv2.h"
@@ -97,6 +100,38 @@ static constexpr int COLUMN_CERT_RULE             = 9;
 static constexpr int COLUMN_SINCE_DATE            = 10;
 static constexpr int COLUMN_TAGS                  = 11;
 static constexpr int COLUMN_CWE                   = 12;
+
+#ifdef OHOS_BUILD
+// FLAG_AUTH_READ_URI_PERMISSION / FLAG_AUTH_WRITE_URI_PERMISSION
+static constexpr int WANT_FLAG_READ_URI_PERMISSION  = 0x00000001;
+static constexpr int WANT_FLAG_WRITE_URI_PERMISSION = 0x00000002;
+
+/**
+ * Launch an external editor on HarmonyOS using the ability framework.
+ * The application path uses the marker format "ohos-want:<bundle>:<ability>".
+ * Grants the target app file access before starting the ability.
+ */
+static void startOhosApp(const QString &spec, const QString &file, int line)
+{
+    const QStringList parts = spec.split(':');
+    if (parts.size() < 3)
+        return;
+
+    const QString bundle = parts.at(1);
+    const QString ability = parts.at(2);
+
+    QOpenHarmonyWant want;
+    want.bundleName = bundle;
+    want.abilityName = ability;
+    want.action = "ohos.want.action.viewData";
+    want.type = "text/plain";
+    want.uri = QUrl::fromLocalFile(file).toString();
+    want.flags = WANT_FLAG_READ_URI_PERMISSION | WANT_FLAG_WRITE_URI_PERMISSION;
+    want.parameters.insert("line", line);
+
+    QOpenHarmonyAbility::start(want);
+}
+#endif // OHOS_BUILD
 
 static QString getGuideline(ReportType reportType, const QMap<QString,QString>& guidelines, const QString& errorId, Severity severity) {
     if (reportType == ReportType::autosar) {
@@ -1001,6 +1036,16 @@ void ResultsTree::startApplication(const QStandardItem *target, int application)
         }
 
         const Application& app = mApplications->getApplication(application);
+
+#ifdef OHOS_BUILD
+        // On HarmonyOS editors are launched through the ability framework
+        // instead of a filesystem executable.
+        if (app.getPath().startsWith("ohos-want:")) {
+            startOhosApp(app.getPath(), file, data[LINE].toInt());
+            return;
+        }
+#endif
+
         QString params = app.getParameters();
         params.replace("(file)", file, Qt::CaseInsensitive);
 

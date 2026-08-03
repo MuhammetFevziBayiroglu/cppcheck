@@ -55,7 +55,21 @@ bool ApplicationList::loadSettings()
     }
 
     if (names.empty() && paths.empty() && params.empty()) {
+        if (QFileInfo("/data/storage").isDir()) {
+            // HarmonyOS: apps are sandboxed so editors must be launched
+            // through the ability framework (QOpenHarmonyWant), not via a
+            // filesystem executable path.
+            {
+                Application app;
+                app.setName("HNotepad");
+                app.setPath("ohos-want:com.huawei.notepad:MainAbility");
+                app.setParameters("(file) (line)");
+                addApplication(app);
+                defapp = 0;
+            }
+        }
 #ifndef _WIN32
+        else
         // use as default for gnome environments
         if (QFileInfo("/usr/bin/gedit").isExecutable()) {
             Application app;

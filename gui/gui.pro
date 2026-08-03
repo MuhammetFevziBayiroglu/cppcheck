@@ -197,6 +197,8 @@ win32:!oh-clang {
 
 oh-clang {
     HEADERS += ../lib/version.h
+    DEFINES += OHOS_BUILD
+    QT += ohextras
 }
 
 contains(QMAKE_CC, gcc) {
