@@ -25,6 +25,7 @@
 #include "erroritem.h"
 #include "errorlogger.h"
 #include "errortypes.h"
+#include "fileeditordialog.h"
 #include "path.h"
 #include "projectfile.h"
 #include "report.h"
@@ -1001,6 +1002,15 @@ void ResultsTree::startApplication(const QStandardItem *target, int application)
         }
 
         const Application& app = mApplications->getApplication(application);
+
+        // Built-in editor (used on platforms such as HarmonyOS where external
+        // editors cannot be launched from the app sandbox).
+        if (app.getPath() == "cppcheck-editor:") {
+            FileEditorDialog dlg(file, data[LINE].toInt(), data[MESSAGE].toString(), this);
+            dlg.exec();
+            return;
+        }
+
         QString params = app.getParameters();
         params.replace("(file)", file, Qt::CaseInsensitive);
 

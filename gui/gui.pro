@@ -117,6 +117,7 @@ HEADERS += ../lib/embeddedfiles.h \
            compliancereportdialog.h \
            csvreport.h \
            erroritem.h \
+           fileeditordialog.h \
            filelist.h \
             fileviewdialog.h \
             mainwindow.h \
@@ -159,6 +160,7 @@ SOURCES += ../lib/embeddedfiles.cpp \
            compliancereportdialog.cpp \
            csvreport.cpp \
            erroritem.cpp \
+           fileeditordialog.cpp \
            filelist.cpp \
             fileviewdialog.cpp \
             main.cpp \

@@ -55,7 +55,24 @@ bool ApplicationList::loadSettings()
     }
 
     if (names.empty() && paths.empty() && params.empty()) {
+        if (QFileInfo("/data/storage").isDir()) {
+            // HarmonyOS: apps are sandboxed so external editors cannot
+            // access the files that cppcheck analyzes. Provide the built-in
+            // editor as default so that files can always be viewed.
+            {
+                Application app;
+                app.setName("Cppcheck editor");
+                app.setPath("cppcheck-editor:");
+                app.setParameters("(file) (line) (message)");
+                addApplication(app);
+                defapp = 0;
+            }
+            // Also offer the system text editor (launched via the aa command)
+            checkAndAddApplication("/system/bin/aa", "HNotepad",
+                                   "start -b com.huawei.notepad -a MainAbility -p (file)");
+        }
 #ifndef _WIN32
+        else
         // use as default for gnome environments
         if (QFileInfo("/usr/bin/gedit").isExecutable()) {
             Application app;
