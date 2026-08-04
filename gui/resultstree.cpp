@@ -114,25 +114,24 @@ static constexpr int WANT_FLAG_WRITE_URI_PERMISSION = 0x00000002;
  */
 static void startOhosApp(const QString &spec, const QString &fileArg, int line)
 {
-    const QStringList parts = spec.split(':');
-    if (parts.size() < 3)
-        return;
-    const QString bundle = parts.at(1);
-    const QString ability = parts.at(2);
+    Q_UNUSED(spec)
 
     // startApplication() may wrap the path in quotes when it contains spaces;
-    // strip them so the URI and share policy reference the real file.
+    // strip them so the URI references the real file.
     QString file = fileArg;
     if (file.startsWith('"') && file.endsWith('"'))
         file = file.mid(1, file.length() - 2);
+
+    // Implicit want: let the system resolve which app opens text/plain,
+    // instead of hard-coding a bundle/ability that may not be launchable.
     QOpenHarmonyWant want;
-    want.bundleName = bundle;
-    want.abilityName = ability;
     want.action = "ohos.want.action.viewData";
     want.type = "text/plain";
     want.uri = QUrl::fromLocalFile(file).toString();
     want.flags = WANT_FLAG_READ_URI_PERMISSION | WANT_FLAG_WRITE_URI_PERMISSION;
     want.parameters.insert("line", line);
+
+    qDebug() << "startOhosApp (implicit) uri=" << want.uri;
 
     QOpenHarmonyAbility::start(want);
 }
