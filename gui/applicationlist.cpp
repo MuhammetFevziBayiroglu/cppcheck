@@ -59,12 +59,10 @@ bool ApplicationList::loadSettings()
             // HarmonyOS: apps are sandboxed so editors must be launched
             // through the ability framework (QOpenHarmonyWant), not via a
             // filesystem executable path.
-            // The app choice is implicit — the system picks the best handler
-            // for text/plain files (typically HNotepad).
             {
                 Application app;
-                app.setName("Text Editor");
-                app.setPath("ohos-want:");
+                app.setName("HNotepad");
+                app.setPath("ohos-want:com.huawei.notepad:MainAbility");
                 app.setParameters("(file) (line)");
                 addApplication(app);
                 defapp = 0;

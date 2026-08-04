@@ -65,6 +65,7 @@
 #include <QSignalMapper>
 #include <QStandardItem>
 #include <QUrl>
+#include <QtOhExtras/qohfileshare.h>
 #include <QVariant>
 #include <QVariantMap>
 #include <Qt>
@@ -115,35 +116,22 @@ static void startOhosApp(const QString &spec, const QString &fileArg, int line)
 {
     Q_UNUSED(spec)
 
+    // startApplication() may wrap the path in quotes when it contains spaces;
+    // strip them so the URI references the real file.
     QString file = fileArg;
     if (file.startsWith('"') && file.endsWith('"'))
         file = file.mid(1, file.length() - 2);
 
-    // Grant persistent read/write access to our sandboxed file so that the
-    // receiving app (HNotepad or any text editor) can actually open it.
-    QOHFileShare::Policys policys;
-    QOHFileShare::Policy policy;
-    policy.mode = QOHFileShare::READ_MODE | QOHFileShare::WRITE_MODE;
-    policy.file = file;
-    policys << policy;
-    {
-        QOHFileShare::Results results;
-        QOHFileShare::persistPermission(policys, results);
-        QOHFileShare::activatePermission(policys, results);
-    }
-
-    // Try implicit matching: system picks the best app for text/plain,
-    // which on Huawei devices is typically HNotepad.
+    // Implicit want: let the system resolve which app opens text/plain,
+    // instead of hard-coding a bundle/ability that may not be launchable.
     QOpenHarmonyWant want;
-    want.action = "ohos.want.action.editData";
+    want.action = "ohos.want.action.viewData";
     want.type = "text/plain";
     want.uri = QUrl::fromLocalFile(file).toString();
     want.flags = WANT_FLAG_READ_URI_PERMISSION | WANT_FLAG_WRITE_URI_PERMISSION;
     want.parameters.insert("line", line);
-    want.parameters.insert("filePath", file);
 
-    qDebug() << "startOhosApp uri=" << want.uri << "line=" << line
-             << "filePath=" << want.parameters["filePath"].toString();
+    qDebug() << "startOhosApp (implicit) uri=" << want.uri;
 
     QOpenHarmonyAbility::start(want);
 }
