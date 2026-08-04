@@ -65,7 +65,6 @@
 #include <QSignalMapper>
 #include <QStandardItem>
 #include <QUrl>
-#include <QtOhExtras/qohfileshare.h>
 #include <QVariant>
 #include <QVariantMap>
 #include <Qt>
@@ -114,24 +113,38 @@ static constexpr int WANT_FLAG_WRITE_URI_PERMISSION = 0x00000002;
  */
 static void startOhosApp(const QString &spec, const QString &fileArg, int line)
 {
-    Q_UNUSED(spec)
+    const QStringList parts = spec.split(':');
+    // spec format: ohos-want:bundleName:abilityName
+    const QString bundle = (parts.size() >= 3) ? parts.at(1) : QString();
+    const QString ability = (parts.size() >= 3) ? parts.at(2) : QString();
 
-    // startApplication() may wrap the path in quotes when it contains spaces;
-    // strip them so the URI references the real file.
     QString file = fileArg;
     if (file.startsWith('"') && file.endsWith('"'))
         file = file.mid(1, file.length() - 2);
 
-    // Implicit want: let the system resolve which app opens text/plain,
-    // instead of hard-coding a bundle/ability that may not be launchable.
+    // Grant the receiving app read/write access to the file in our sandbox
+    {
+        QOHFileShare::Policys policys;
+        QOHFileShare::Policy policy;
+        policy.mode = QOHFileShare::READ_MODE | QOHFileShare::WRITE_MODE;
+        policy.file = file;
+        policys << policy;
+        QOHFileShare::Results results;
+        QOHFileShare::persistPermission(policys, results);
+        QOHFileShare::activatePermission(policys, results);
+    }
+
     QOpenHarmonyWant want;
+    want.bundleName = bundle;
+    want.abilityName = ability;
     want.action = "ohos.want.action.viewData";
     want.type = "text/plain";
     want.uri = QUrl::fromLocalFile(file).toString();
     want.flags = WANT_FLAG_READ_URI_PERMISSION | WANT_FLAG_WRITE_URI_PERMISSION;
     want.parameters.insert("line", line);
+    want.parameters.insert("filePath", file);
 
-    qDebug() << "startOhosApp (implicit) uri=" << want.uri;
+    qDebug() << "startOhosApp" << bundle << ability << "uri=" << want.uri << "line=" << line;
 
     QOpenHarmonyAbility::start(want);
 }
