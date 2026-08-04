@@ -65,6 +65,7 @@
 #include <QSignalMapper>
 #include <QStandardItem>
 #include <QUrl>
+#include <QtOhExtras/qohfileshare.h>
 #include <QVariant>
 #include <QVariantMap>
 #include <Qt>
@@ -111,14 +112,32 @@ static constexpr int WANT_FLAG_WRITE_URI_PERMISSION = 0x00000002;
  * The application path uses the marker format "ohos-want:<bundle>:<ability>".
  * Grants the target app file access before starting the ability.
  */
-static void startOhosApp(const QString &spec, const QString &file, int line)
+static void startOhosApp(const QString &spec, const QString &fileArg, int line)
 {
     const QStringList parts = spec.split(':');
     if (parts.size() < 3)
         return;
-
     const QString bundle = parts.at(1);
     const QString ability = parts.at(2);
+
+    // startApplication() may wrap the path in quotes when it contains spaces;
+    // strip them so the URI and share policy reference the real file.
+    QString file = fileArg;
+    if (file.startsWith('"') && file.endsWith('"'))
+        file = file.mid(1, file.length() - 2);
+
+    // Grant the target app access to the file in our sandbox, otherwise the
+    // editor opens but cannot read the contents.
+    QOHFileShare::Policy policy;
+    policy.file = file;
+    policy.mode = QOHFileShare::READ_MODE | QOHFileShare::WRITE_MODE;
+    QOHFileShare::Policys policies { policy };
+    QOHFileShare::Results results;
+    QOHFileShare::Error perr = QOHFileShare::persistPermission(policies, results);
+    QOHFileShare::Error aerr = QOHFileShare::activatePermission(policies, results);
+    qDebug() << "QOHFileShare persist=" << (int)perr << "activate=" << (int)aerr << "file=" << file;
+    for (const QOHFileShare::Result &r : results)
+        qDebug() << "  share result code=" << (int)r.code << "file=" << r.file << "msg=" << r.errMsg;
 
     QOpenHarmonyWant want;
     want.bundleName = bundle;
