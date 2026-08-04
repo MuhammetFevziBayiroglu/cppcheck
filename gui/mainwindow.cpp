@@ -17,9 +17,6 @@
  */
 
 #include "mainwindow.h"
-#ifdef OHOS_BUILD
-#include <QtOhExtras/qohfileshare.h>
-#endif
 #include "addoninfo.h"
 #include "applicationlist.h"
 #include "aboutdialog.h"
@@ -739,27 +736,6 @@ QStringList MainWindow::selectFilesToAnalyze(QFileDialog::FileMode mode)
                                                  toFilterString(filters),
                                                  &lastFilter);
         mSettings->setValue(SETTINGS_LAST_ANALYZE_FILES_FILTER, lastFilter);
-        #ifdef OHOS_BUILD
-        // Grant this app persistent read access to the picked files, otherwise
-        // the sandbox cannot open them for analysis.
-        if (!selected.isEmpty()) {
-            QOHFileShare::Policys policies;
-            for (const QString &f : selected) {
-                QOHFileShare::Policy p;
-                p.file = f;
-                p.mode = QOHFileShare::READ_MODE;
-                policies.append(p);
-            }
-            QOHFileShare::Results results;
-            QOHFileShare::Error perr = QOHFileShare::persistPermission(policies, results);
-            QOHFileShare::Error aerr = QOHFileShare::activatePermission(policies, results);
-            qDebug() << "analyze QOHFileShare persist=" << (int)perr << "activate=" << (int)aerr;
-            for (const QString &f : selected)
-                qDebug() << "  picked file=" << f;
-            for (const QOHFileShare::Result &r : results)
-                qDebug() << "  result code=" << (int)r.code << "file=" << r.file << "msg=" << r.errMsg;
-        }
-        #endif
 
         if (selected.isEmpty())
             mCurrentDirectory.clear();

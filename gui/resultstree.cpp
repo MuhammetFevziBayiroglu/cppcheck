@@ -125,20 +125,6 @@ static void startOhosApp(const QString &spec, const QString &fileArg, int line)
     QString file = fileArg;
     if (file.startsWith('"') && file.endsWith('"'))
         file = file.mid(1, file.length() - 2);
-
-    // Grant the target app access to the file in our sandbox, otherwise the
-    // editor opens but cannot read the contents.
-    QOHFileShare::Policy policy;
-    policy.file = file;
-    policy.mode = QOHFileShare::READ_MODE | QOHFileShare::WRITE_MODE;
-    QOHFileShare::Policys policies { policy };
-    QOHFileShare::Results results;
-    QOHFileShare::Error perr = QOHFileShare::persistPermission(policies, results);
-    QOHFileShare::Error aerr = QOHFileShare::activatePermission(policies, results);
-    qDebug() << "QOHFileShare persist=" << (int)perr << "activate=" << (int)aerr << "file=" << file;
-    for (const QOHFileShare::Result &r : results)
-        qDebug() << "  share result code=" << (int)r.code << "file=" << r.file << "msg=" << r.errMsg;
-
     QOpenHarmonyWant want;
     want.bundleName = bundle;
     want.abilityName = ability;
