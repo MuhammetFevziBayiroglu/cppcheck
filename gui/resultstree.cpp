@@ -65,7 +65,6 @@
 #include <QSignalMapper>
 #include <QStandardItem>
 #include <QUrl>
-#include <QtOhExtras/qohfileshare.h>
 #include <QVariant>
 #include <QVariantMap>
 #include <Qt>
@@ -103,35 +102,44 @@ static constexpr int COLUMN_TAGS                  = 11;
 static constexpr int COLUMN_CWE                   = 12;
 
 #ifdef OHOS_BUILD
+#include <filemanagement/file_uri/oh_file_uri.h>
+
 // FLAG_AUTH_READ_URI_PERMISSION / FLAG_AUTH_WRITE_URI_PERMISSION
 static constexpr int WANT_FLAG_READ_URI_PERMISSION  = 0x00000001;
 static constexpr int WANT_FLAG_WRITE_URI_PERMISSION = 0x00000002;
 
-/**
- * Launch an external editor on HarmonyOS using the ability framework.
- * The application path uses the marker format "ohos-want:<bundle>:<ability>".
- * Grants the target app file access before starting the ability.
- */
 static void startOhosApp(const QString &spec, const QString &fileArg, int line)
 {
     Q_UNUSED(spec)
 
-    // startApplication() may wrap the path in quotes when it contains spaces;
-    // strip them so the URI references the real file.
     QString file = fileArg;
     if (file.startsWith('"') && file.endsWith('"'))
         file = file.mid(1, file.length() - 2);
 
-    // Implicit want: let the system resolve which app opens text/plain,
-    // instead of hard-coding a bundle/ability that may not be launchable.
+    // Convert the file path to a proper URI via the system API.
+    // This handles HarmonyOS virtual filesystem mounts correctly
+    // (e.g. /storage/Users/currentUser/Desktop -> file://media/.../Desktop)
+    // without any fragile path splicing.
+    const QByteArray fileUtf8 = file.toUtf8();
+    char *ohUri = nullptr;
+    QString fileUri;
+    if (OH_FileUri_GetUriFromPath(fileUtf8.constData(),
+                                   static_cast<unsigned int>(fileUtf8.length()),
+                                   &ohUri) == ERR_OK && ohUri) {
+        fileUri = QString::fromUtf8(ohUri);
+        free(ohUri);
+    } else {
+        fileUri = QUrl::fromLocalFile(file).toString();
+    }
+
     QOpenHarmonyWant want;
     want.action = "ohos.want.action.viewData";
     want.type = "text/plain";
-    want.uri = QUrl::fromLocalFile(file).toString();
+    want.uri = fileUri;
     want.flags = WANT_FLAG_READ_URI_PERMISSION | WANT_FLAG_WRITE_URI_PERMISSION;
     want.parameters.insert("line", line);
 
-    qDebug() << "startOhosApp (implicit) uri=" << want.uri;
+    qDebug() << "startOhosApp uri=" << want.uri << "line=" << line;
 
     QOpenHarmonyAbility::start(want);
 }
