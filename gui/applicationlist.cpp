@@ -62,7 +62,7 @@ bool ApplicationList::loadSettings()
             {
                 Application app;
                 app.setName("HNotepad");
-                app.setPath("ohos-want:com.huawei.notepad:MainAbility");
+                app.setPath("ohos-want:com.huawei.hmos.notepad:MainAbility");
                 app.setParameters("(file) (line)");
                 addApplication(app);
                 defapp = 0;
