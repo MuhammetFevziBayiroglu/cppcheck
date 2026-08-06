@@ -102,11 +102,60 @@ static constexpr int COLUMN_TAGS                  = 11;
 static constexpr int COLUMN_CWE                   = 12;
 
 #ifdef OHOS_BUILD
-#include <filemanagement/file_uri/oh_file_uri.h>
+#include <filemanagement/environment/oh_environment.h>
 
 // FLAG_AUTH_READ_URI_PERMISSION / FLAG_AUTH_WRITE_URI_PERMISSION
 static constexpr int WANT_FLAG_READ_URI_PERMISSION  = 0x00000001;
 static constexpr int WANT_FLAG_WRITE_URI_PERMISSION = 0x00000002;
+
+// Get a physical user-directory path from the system API.
+static QString getOhosEnvDir(FileManagement_ErrCode (*fn)(char**))
+{
+    char *d = nullptr;
+    if (fn(&d) == ERR_OK && d) {
+        const QString r = QString::fromUtf8(d);
+        free(d);
+        return r;
+    }
+    return {};
+}
+
+// Translate a user-visible harmony path into the physical storage path
+// that external editors (HNotepad) can actually access.
+// The system supplies the real root for Desktop / Documents / Downloads
+// via OH_Environment_GetUser*Dir(); we find which directory the file is
+// under and replace the prefix with the physical root.
+static QString resolveOhosPath(const QString &path)
+{
+    static const QString desktopDir  = getOhosEnvDir(OH_Environment_GetUserDesktopDir);
+    static const QString docDir      = getOhosEnvDir(OH_Environment_GetUserDocumentDir);
+    static const QString downloadDir = getOhosEnvDir(OH_Environment_GetUserDownloadDir);
+
+    struct Mapping { const char *name; const QString &real; };
+    static const Mapping mappings[] = {
+        {"Desktop",   desktopDir},
+        {"Documents", docDir},
+        {"Downloads", downloadDir},
+    };
+
+    for (const auto &m : mappings) {
+        if (m.real.isEmpty())
+            continue;
+        const QString marker = QString("/") + m.name;
+        int idx = path.lastIndexOf(marker);
+        if (idx < 0)
+            continue;
+        // marker must be a whole path component — followed by '/' or EOS
+        int after = idx + marker.length();
+        if (after < path.length() && path[after] != '/')
+            continue;
+        const QString remainder = (after < path.length()) ? path.mid(after + 1) : QString();
+        if (remainder.isEmpty())
+            return m.real;
+        return m.real + "/" + remainder;
+    }
+    return path;
+}
 
 static void startOhosApp(const QString &spec, const QString &fileArg, int line)
 {
@@ -116,26 +165,14 @@ static void startOhosApp(const QString &spec, const QString &fileArg, int line)
     if (file.startsWith('"') && file.endsWith('"'))
         file = file.mid(1, file.length() - 2);
 
-    // Convert the file path to a proper URI via the system API.
-    // This handles HarmonyOS virtual filesystem mounts correctly
-    // (e.g. /storage/Users/currentUser/Desktop -> file://media/.../Desktop)
-    // without any fragile path splicing.
-    const QByteArray fileUtf8 = file.toUtf8();
-    char *ohUri = nullptr;
-    QString fileUri;
-    if (OH_FileUri_GetUriFromPath(fileUtf8.constData(),
-                                   static_cast<unsigned int>(fileUtf8.length()),
-                                   &ohUri) == ERR_OK && ohUri) {
-        fileUri = QString::fromUtf8(ohUri);
-        free(ohUri);
-    } else {
-        fileUri = QUrl::fromLocalFile(file).toString();
-    }
+    // Use the system-provided physical path so the file URI is
+    // one external apps can actually open.
+    file = resolveOhosPath(file);
 
     QOpenHarmonyWant want;
     want.action = "ohos.want.action.viewData";
     want.type = "text/plain";
-    want.uri = fileUri;
+    want.uri = QUrl::fromLocalFile(file).toString();
     want.flags = WANT_FLAG_READ_URI_PERMISSION | WANT_FLAG_WRITE_URI_PERMISSION;
     want.parameters.insert("line", line);
 
