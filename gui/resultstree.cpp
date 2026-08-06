@@ -103,13 +103,13 @@ static constexpr int COLUMN_CWE                   = 12;
 
 #ifdef OHOS_BUILD
 #include <filemanagement/environment/oh_environment.h>
+#include <filemanagement/file_uri/oh_file_uri.h>
 
 // FLAG_AUTH_READ_URI_PERMISSION / FLAG_AUTH_WRITE_URI_PERMISSION
 static constexpr int WANT_FLAG_READ_URI_PERMISSION  = 0x00000001;
 static constexpr int WANT_FLAG_WRITE_URI_PERMISSION = 0x00000002;
 
-// Get a physical user-directory path from the system API.
-static QString getOhosEnvDir(FileManagement_ErrCode (*fn)(char**))
+static QString getEnvDir(FileManagement_ErrCode (*fn)(char**))
 {
     char *d = nullptr;
     if (fn(&d) == ERR_OK && d) {
@@ -120,16 +120,28 @@ static QString getOhosEnvDir(FileManagement_ErrCode (*fn)(char**))
     return {};
 }
 
-// Translate a user-visible harmony path into the physical storage path
-// that external editors (HNotepad) can actually access.
-// The system supplies the real root for Desktop / Documents / Downloads
-// via OH_Environment_GetUser*Dir(); we find which directory the file is
-// under and replace the prefix with the physical root.
-static QString resolveOhosPath(const QString &path)
+// Convert a path to a file URI using the OHOS native API.
+static QString pathToOhosUri(const QString &path)
 {
-    static const QString desktopDir  = getOhosEnvDir(OH_Environment_GetUserDesktopDir);
-    static const QString docDir      = getOhosEnvDir(OH_Environment_GetUserDocumentDir);
-    static const QString downloadDir = getOhosEnvDir(OH_Environment_GetUserDownloadDir);
+    const QByteArray utf8 = path.toUtf8();
+    char *uri = nullptr;
+    if (OH_FileUri_GetUriFromPath(utf8.constData(),
+                                   static_cast<unsigned int>(utf8.length()),
+                                   &uri) == ERR_OK && uri) {
+        const QString r = QString::fromUtf8(uri);
+        free(uri);
+        return r;
+    }
+    return QUrl::fromLocalFile(path).toString();
+}
+
+// Translate a user-visible virtual path (e.g. /storage/Users/currentUser/Desktop/...)
+// to the physical path that external apps can access, then to a proper file URI.
+static QString resolveOhosUri(const QString &path)
+{
+    static const QString desktopDir  = getEnvDir(OH_Environment_GetUserDesktopDir);
+    static const QString docDir      = getEnvDir(OH_Environment_GetUserDocumentDir);
+    static const QString downloadDir = getEnvDir(OH_Environment_GetUserDownloadDir);
 
     struct Mapping { const char *name; const QString &real; };
     static const Mapping mappings[] = {
@@ -138,6 +150,7 @@ static QString resolveOhosPath(const QString &path)
         {"Downloads", downloadDir},
     };
 
+    // Check if the virtual path contains a known user-directory name.
     for (const auto &m : mappings) {
         if (m.real.isEmpty())
             continue;
@@ -145,16 +158,15 @@ static QString resolveOhosPath(const QString &path)
         int idx = path.lastIndexOf(marker);
         if (idx < 0)
             continue;
-        // marker must be a whole path component — followed by '/' or EOS
         int after = idx + marker.length();
         if (after < path.length() && path[after] != '/')
             continue;
         const QString remainder = (after < path.length()) ? path.mid(after + 1) : QString();
-        if (remainder.isEmpty())
-            return m.real;
-        return m.real + "/" + remainder;
+        const QString physical = remainder.isEmpty() ? m.real : m.real + "/" + remainder;
+        return pathToOhosUri(physical);
     }
-    return path;
+
+    return pathToOhosUri(path);
 }
 
 static void startOhosApp(const QString &spec, const QString &fileArg, int line)
@@ -165,14 +177,12 @@ static void startOhosApp(const QString &spec, const QString &fileArg, int line)
     if (file.startsWith('"') && file.endsWith('"'))
         file = file.mid(1, file.length() - 2);
 
-    // Use the system-provided physical path so the file URI is
-    // one external apps can actually open.
-    file = resolveOhosPath(file);
+    const QString fileUri = resolveOhosUri(file);
 
     QOpenHarmonyWant want;
     want.action = "ohos.want.action.viewData";
     want.type = "text/plain";
-    want.uri = QUrl::fromLocalFile(file).toString();
+    want.uri = fileUri;
     want.flags = WANT_FLAG_READ_URI_PERMISSION | WANT_FLAG_WRITE_URI_PERMISSION;
     want.parameters.insert("line", line);
 
