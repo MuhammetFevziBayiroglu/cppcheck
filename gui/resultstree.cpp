@@ -120,7 +120,24 @@ static QString getEnvDir(FileManagement_ErrCode (*fn)(char**))
     return {};
 }
 
-// Convert a path to a file URI using the OHOS native API.
+// Build the URI for a file that lives in one of the public user directories
+// (Desktop / Documents / Download). These are served by the system FileAccess
+// provider under the "docs" authority, so the URI must be
+//   file://docs/storage/Users/currentUser/<publicPath>
+// NOT the app-sandbox URI that OH_FileUri_GetUriFromPath() returns (it prepends
+// *our own* bundle name as the authority, which the target editor resolves
+// against our sandbox instead of the real public file, opening an empty buffer).
+static QString publicPathToDocsUri(const QString &physical)
+{
+    QUrl url;
+    url.setScheme("file");
+    url.setHost("docs");
+    url.setPath(physical); // physical starts with "/storage/Users/currentUser/..."
+    return QString::fromUtf8(url.toEncoded());
+}
+
+// Convert a path to a file URI using the OHOS native API. Used as a fallback for
+// paths that are not under a known public user directory.
 static QString pathToOhosUri(const QString &path)
 {
     const QByteArray utf8 = path.toUtf8();
@@ -163,7 +180,9 @@ static QString resolveOhosUri(const QString &path)
             continue;
         const QString remainder = (after < path.length()) ? path.mid(after + 1) : QString();
         const QString physical = remainder.isEmpty() ? m.real : m.real + "/" + remainder;
-        return pathToOhosUri(physical);
+        // Public-directory files must be referenced via the "docs" authority so
+        // the target editor can actually read them.
+        return publicPathToDocsUri(physical);
     }
 
     return pathToOhosUri(path);
