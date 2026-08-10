@@ -102,6 +102,9 @@ static constexpr int COLUMN_TAGS                  = 11;
 static constexpr int COLUMN_CWE                   = 12;
 
 #ifdef OHOS_BUILD
+#define LOG_DOMAIN 0x0001
+#define LOG_TAG    "CppcheckGUI"
+#include <hilog/log.h>
 #include <filemanagement/environment/oh_environment.h>
 #include <filemanagement/file_uri/oh_file_uri.h>
 
@@ -120,6 +123,21 @@ static QString getEnvDir(FileManagement_ErrCode (*fn)(char**))
     return {};
 }
 
+// Subclass that receives the ability start result and prints it via HiLog.
+class EditorResultReceiver : public QOpenHarmonyAbility::QAbilityResultReceiver {
+public:
+    void handleResult(const Napi::Value &err, const Napi::Value &result) override
+    {
+        Q_UNUSED(result)
+        if (!err.IsEmpty() && !err.IsNull()) {
+            const std::string errStr = err.ToString().Utf8Value();
+            OH_LOG_ERROR(LOG_APP, "%{public}s: editor launch error: %{public}s", errStr.c_str());
+        } else {
+            OH_LOG_INFO(LOG_APP, "%{public}s: editor launched successfully", LOG_TAG);
+        }
+    }
+};
+
 // Build the URI for a file that lives in one of the public user directories
 // (Desktop / Documents / Download). These are served by the system FileAccess
 // provider under the "docs" authority, so the URI must be
@@ -132,8 +150,10 @@ static QString publicPathToDocsUri(const QString &physical)
     QUrl url;
     url.setScheme("file");
     url.setHost("docs");
-    url.setPath(physical); // physical starts with "/storage/Users/currentUser/..."
-    return QString::fromUtf8(url.toEncoded());
+    url.setPath(physical);
+    const QString uri = QString::fromUtf8(url.toEncoded());
+    OH_LOG_INFO(LOG_APP, "%{public}s: docs URI physical=%{public}s -> uri=%{public}s", physical.toUtf8().constData(), uri.toUtf8().constData());
+    return uri;
 }
 
 // Convert a path to a file URI using the OHOS native API. Used as a fallback for
@@ -146,26 +166,32 @@ static QString pathToOhosUri(const QString &path)
                                    static_cast<unsigned int>(utf8.length()),
                                    &uri) == ERR_OK && uri) {
         const QString r = QString::fromUtf8(uri);
+        OH_LOG_INFO(LOG_APP, "%{public}s: GetUriFromPath path=%{public}s -> uri=%{public}s", utf8.constData(), r.toUtf8().constData());
         free(uri);
         return r;
     }
-    return QUrl::fromLocalFile(path).toString();
+    const QString fallback = QUrl::fromLocalFile(path).toString();
+    OH_LOG_WARN(LOG_APP, "%{public}s: GetUriFromPath failed, fallback=%{public}s", fallback.toUtf8().constData());
+    return fallback;
 }
 
 // Translate a user-visible virtual path (e.g. /storage/Users/currentUser/Desktop/...)
 // to the physical path that external apps can access, then to a proper file URI.
 static QString resolveOhosUri(const QString &path)
 {
-    // Files chosen through the system picker are already reported with their
-    // physical public path (/storage/Users/currentUser/<Desktop|Documents|Download>/...).
-    // Reference those directly through the "docs" authority — this does not depend
-    // on the (permission-gated) Environment API succeeding.
+    OH_LOG_INFO(LOG_APP, "%{public}s: resolveOhosUri input=%{public}s", path.toUtf8().constData());
+
     if (path.startsWith("/storage/Users/"))
         return publicPathToDocsUri(path);
 
     static const QString desktopDir  = getEnvDir(OH_Environment_GetUserDesktopDir);
     static const QString docDir      = getEnvDir(OH_Environment_GetUserDocumentDir);
     static const QString downloadDir = getEnvDir(OH_Environment_GetUserDownloadDir);
+
+    OH_LOG_INFO(LOG_APP, "%{public}s: env dirs desktop=%{public}s documents=%{public}s downloads=%{public}s",
+               desktopDir.toUtf8().constData(),
+               docDir.toUtf8().constData(),
+               downloadDir.toUtf8().constData());
 
     struct Mapping { const char *name; const QString &real; };
     static const Mapping mappings[] = {
@@ -174,7 +200,6 @@ static QString resolveOhosUri(const QString &path)
         {"Downloads", downloadDir},
     };
 
-    // Check if the virtual path contains a known user-directory name.
     for (const auto &m : mappings) {
         if (m.real.isEmpty())
             continue;
@@ -187,8 +212,6 @@ static QString resolveOhosUri(const QString &path)
             continue;
         const QString remainder = (after < path.length()) ? path.mid(after + 1) : QString();
         const QString physical = remainder.isEmpty() ? m.real : m.real + "/" + remainder;
-        // Public-directory files must be referenced via the "docs" authority so
-        // the target editor can actually read them.
         return publicPathToDocsUri(physical);
     }
 
@@ -212,9 +235,14 @@ static void startOhosApp(const QString &spec, const QString &fileArg, int line)
     want.flags = WANT_FLAG_READ_URI_PERMISSION | WANT_FLAG_WRITE_URI_PERMISSION;
     want.parameters.insert("line", line);
 
-    qDebug() << "startOhosApp uri=" << want.uri << "line=" << line;
+    const QByteArray uriUtf8 = fileUri.toUtf8();
+    OH_LOG_INFO(LOG_APP, "%{public}s: launching editor file=%{public}s uri=%{public}s line=%{public}d",
+               file.toUtf8().constData(),
+               uriUtf8.constData(),
+               line);
 
-    QOpenHarmonyAbility::start(want);
+    static EditorResultReceiver receiver;
+    QOpenHarmonyAbility::start(want, &receiver);
 }
 #endif // OHOS_BUILD
 
@@ -1778,3 +1806,4 @@ void ResultsTree::currentChanged(const QModelIndex &current, const QModelIndex &
     QTreeView::currentChanged(current, previous);
     emit treeSelectionChanged(current);
 }
+
