@@ -156,6 +156,13 @@ static QString pathToOhosUri(const QString &path)
 // to the physical path that external apps can access, then to a proper file URI.
 static QString resolveOhosUri(const QString &path)
 {
+    // Files chosen through the system picker are already reported with their
+    // physical public path (/storage/Users/currentUser/<Desktop|Documents|Download>/...).
+    // Reference those directly through the "docs" authority — this does not depend
+    // on the (permission-gated) Environment API succeeding.
+    if (path.startsWith("/storage/Users/"))
+        return publicPathToDocsUri(path);
+
     static const QString desktopDir  = getEnvDir(OH_Environment_GetUserDesktopDir);
     static const QString docDir      = getEnvDir(OH_Environment_GetUserDocumentDir);
     static const QString downloadDir = getEnvDir(OH_Environment_GetUserDownloadDir);
